@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glc-ehr"
+version = "2.1.0"
+description = "Guideline-anchored laboratory-narrative confidence scoring, soft-target supervision, and review prioritization for electronic health records."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    {name = "Yanze Li"},
+    {name = "Cheng Tao"},
+    {name = "Minglu Liang"},
+    {name = "Kunyu Yang"},
+]
+keywords = [
+    "electronic health records",
+    "clinical NLP",
+    "label confidence",
+    "weak supervision",
+    "data quality",
+    "phenotyping",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Healthcare Industry",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+parquet = ["pyarrow>=14.0"]
+dev = ["pytest>=8.0", "pyarrow>=14.0"]
+
+[project.scripts]
+glc-ehr = "glc_ehr.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/yanzeLi9501/glc-ehr"
+Repository = "https://github.com/yanzeLi9501/glc-ehr"
+Issues = "https://github.com/yanzeLi9501/glc-ehr/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+packages = ["glc_ehr"]
+include-package-data = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
