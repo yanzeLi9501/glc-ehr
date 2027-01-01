@@ -1,9 +1,8 @@
 """Guideline-anchored screening definitions, unit conversions, and signed margins.
 
-Implements the ten EHR phenotypes evaluated in GLC-EHR v2.1 (eight core phenotypes
-plus two optional extensions: hypokalemia and elevated admission blood pressure),
-the 2021 race-free CKD-EPI creatinine eGFR formula, laboratory persistence scaling,
-and canonical unit conversions.
+Implements ten EHR phenotypes (eight core phenotypes plus two optional extensions:
+hypokalemia and elevated admission blood pressure), the 2021 race-free CKD-EPI
+creatinine eGFR formula, laboratory persistence scaling, and canonical unit conversions.
 """
 
 from __future__ import annotations

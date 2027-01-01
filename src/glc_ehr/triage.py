@@ -1,4 +1,4 @@
-"""GLC Triage v2.1 (Tiered-ECDF) chart-review prioritization."""
+"""Two-tier empirical chart-review prioritization (GLC triage)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from glc_ehr.phenotypes import CHRONIC_PHENOTYPES, DEFAULT_ATTENUATION
 
 @dataclass(frozen=True)
 class TriageReference:
-    """Sorted concordant-pair (R1/R2) weighted disagreement arrays fitted strictly on training data."""
+    """Sorted concordant-pair (R1/R2) weighted disagreement arrays fitted on training data."""
 
     ecdf_by_key: dict[tuple[str, str], np.ndarray]
     stratum_col: str | None
@@ -115,7 +115,7 @@ def rank_for_review(
     chronic_phenotypes: frozenset[str] | None = None,
     id_col: str = "encounter_id",
 ) -> pd.DataFrame:
-    """Rank measured admission-phenotype pairs for manual chart review (GLC triage v2.1).
+    """Rank measured admission-phenotype pairs for manual chart review (GLC triage).
 
     - Tier 1 (discordant R3/R4): ranked descending by prior-free ``D(expit(T(q, s) + log(LR)))``
     - Tier 2 (concordant R1/R2): ranked descending by within-stratum training ECDF of ``D(P)``

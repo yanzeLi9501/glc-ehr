@@ -1,10 +1,10 @@
 """Deterministic clinical narrative masking, contextual assertion parsing, and DQI.
 
 Implements:
-- Header stripping and numeric laboratory/drug masking firewall (for masked text streams)
+- Header stripping and numeric laboratory/drug masking for masked text streams
 - NegEx/ConText-inspired bilingual (Chinese + English) clause-scoped assertion parser
   distinguishing patient affirmation, hedging, explicit negation, and family history
-- Documentation Quality Index (DQI, q in [0, 1]) fitted strictly on training admissions
+- Documentation Quality Index (DQI, q in [0, 1]) fitted on training admissions
 """
 
 from __future__ import annotations

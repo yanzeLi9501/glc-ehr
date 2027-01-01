@@ -1,4 +1,4 @@
-"""Unit tests for GLC-EHR v2.1 scoring formulas, priors, worked example, and GLC-Safe."""
+"""Unit tests for GLC-EHR scoring formulas, priors, worked example, and GLC-Safe."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Command-line interface for GLC-EHR v2.1."""
+"""Command-line interface for GLC-EHR."""
 
 from __future__ import annotations
 
@@ -154,8 +154,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="glc-ehr",
         description=(
-            "GLC-EHR v2.1: Guideline-anchored laboratory-narrative confidence scoring, "
-            "soft-target supervision, and chart-review prioritization (research use only)."
+            "GLC-EHR: Guideline-anchored laboratory-narrative confidence scoring, "
+            "soft-target supervision, and chart-review prioritization."
         ),
     )
     sub = parser.add_subparsers(dest="command", required=True)
@@ -173,7 +173,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_score.add_argument("--no-persistence", action="store_true", help="Disable repeat-measurement persistence scaling.")
     p_score.set_defaults(func=_cmd_score)
 
-    p_triage = sub.add_parser("triage", help="Rank scored pairs for manual audit (GLC Triage v2.1).")
+    p_triage = sub.add_parser("triage", help="Rank scored pairs for chart review (GLC triage).")
     p_triage.add_argument("--input", required=True, help="Input scored pairs .csv or .parquet file.")
     p_triage.add_argument("--output", required=True, help="Output ranked pairs .csv or .parquet file.")
     p_triage.add_argument("--split-col", default="split", help="Split column name.")
@@ -183,13 +183,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_triage.add_argument("--stratum-col", default="", help="Optional stratification column (e.g. site).")
     p_triage.set_defaults(func=_cmd_triage)
 
-    p_targets = sub.add_parser("targets", help="Build GLC-Soft v2.1 training targets and weights.")
+    p_targets = sub.add_parser("targets", help="Build GLC-Soft training targets and weights.")
     p_targets.add_argument("--input", required=True, help="Input scored pairs .csv or .parquet file.")
     p_targets.add_argument("--output", required=True, help="Output table with target and weight columns.")
     p_targets.add_argument("--alpha", type=float, default=0.25, help="Soft target scaling for non-negated R3 (default: 0.25).")
     p_targets.set_defaults(func=_cmd_targets)
 
-    p_mask = sub.add_parser("mask", help="Mask numeric labs and listed drugs. Output can still identify people.")
+    p_mask = sub.add_parser("mask", help="Mask numeric laboratories and listed medications in text columns.")
     p_mask.add_argument("--input", required=True, help="Input .csv or .parquet file.")
     p_mask.add_argument("--output", required=True, help="Output masked .csv or .parquet file.")
     p_mask.add_argument("--columns", required=True, help="Comma-separated text columns to mask.")

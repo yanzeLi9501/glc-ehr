@@ -1,34 +1,48 @@
-# GLC-EHR (v2.1)
+# GLC-EHR
 
-**Guideline-anchored laboratory–narrative confidence scoring, soft-target supervision, and chart-review prioritization for electronic health records (EHRs).**
+**Guideline-anchored confidence scoring, soft-target supervision, and chart-review prioritization for electronic health records.**
 
-> **Research use only.** All outputs produced by `glc-ehr` are uncalibrated research curation indices intended strictly for retrospective data auditing, chart-review prioritization, and machine learning supervision. Outputs must **not** be used to alter clinical records or guide patient care.
+`glc-ehr` is a lightweight, hospital-agnostic Python toolkit that combines routine clinical screening measurements, contextual narrative assertions, documentation quality, and chronic-aware priors into an interpretable continuous confidence score $P \in (0, 1)$ for every measured admission–phenotype pair — with zero manual annotation.
 
-## Overview
+## Key Multicenter Findings
 
-Clinical narrative notes frequently disagree with structured screening measurements in two clinically distinct directions:
+Evaluated across **139,897 adult admissions (88,025 patients)** from three tertiary hospitals alongside a fourth-hospital structured-diagnosis cohort of **180,720 oncology stays**:
 
-- **Omitted abnormalities (`R3`)**: a stay meets a clinical screening threshold, yet the narrative contains no affirmative mention of the phenotype.
-- **Screen-negative documented diagnoses (`R4`)**: the narrative affirms a condition (commonly a treated chronic disease such as diabetes, dyslipidemia, hyperuricemia, or hypertension) while the initial screening measurement lies below cutoffs.
+| Evaluation | Baseline | Baseline Mean | GLC-EHR | Improvement |
+|---|---|---:|---:|---|
+| **Direct record-level phenotyping** (36 held-out tasks, AUROC) | Contextual narrative labels (`Raw-Narrative y`) | 0.657 | **0.820** | **+0.163** (95% CI 0.154–0.173; 26/36 tasks ≥ +0.10) |
+| **Direct record-level phenotyping** (36 held-out tasks, AUROC) | Keyword matching (`Naive-Keyword`) | 0.636 | **0.820** | **+0.184** (95% CI 0.175–0.193; 29/36 tasks ≥ +0.10) |
+| **Direct record-level phenotyping** (36 held-out tasks, AUROC) | Fine-tuned text-only ERNIE | 0.739 | **0.820** | **+0.080** (30/36 wins; ERNIE + lab-network hybrid: **0.841**) |
+| **Direct record-level phenotyping** (36 held-out tasks, AP) | Contextual narrative labels (`Raw-Narrative y`) | 0.301 | **0.438** | **+0.138** (95% CI 0.121–0.154) |
+| **Masked admission-note classifiers** (72 tasks, text-only AUROC) | `Raw-Narrative` (pooled / cross-hospital) | 0.720 / 0.691 | **0.739 / 0.702** | **+0.018** pooled / **+0.011** transfer (+0.040 vs keywords) |
+| **Chart-review prioritization** (50% disagreement resolution) | Binary disagreement / Random review | — | **GLC triage** | **8.9–18.3%** fewer reviews vs binary (**33.5–62.9%** vs random) |
+| **Single-core CPU throughput** | 1,109,867 measured pairs | — | **0.22 s** | Deterministic vectorized scoring on standard hospital CPUs |
 
-`glc-ehr` assigns every measured admission–phenotype pair a continuous positivity score $P \in (0, 1)$ by combining:
+## Framework Overview
+
+Hospital narratives and routine screening laboratories diverge in two asymmetric directions:
+
+- **Omitted laboratory abnormalities (`R3`)**: a stay meets a clinical screening criterion while clinical prose lacks an affirmative mention.
+- **Screen-negative chronic diagnoses (`R4`)**: clinical prose affirms a controlled chronic condition (such as diabetes, dyslipidemia, hyperuricemia, or hypertension) while initial admission tests fall below screening cutoffs.
+
+For every measured admission–phenotype pair, `glc-ehr` computes:
 
 $$\eta = \operatorname{logit}(\pi) + T(q, s) + \log(\mathrm{LR}), \qquad P = \operatorname{expit}(\eta)$$
 
-where $\pi$ is a training-only empirical prior (union prior for chronic phenotypes; measurement-only prior otherwise), $T(q, s)$ weights contextual narrative assertion strength $s$ by documentation quality $q \in [0, 1]$, and $\log(\mathrm{LR})$ quantifies bounded, chronic-attenuated screening evidence from the first qualifying measurement. Confidence in the recorded binary narrative label $y \in \{0, 1\}$ equals $P$ when $y = 1$ and $1 - P$ when $y = 0$. Pairs without an evaluable screen form state `R5` and remain strictly indeterminate (`NaN`).
+where $\pi$ is a hospital training prior (chronic union prior for chronic phenotypes; measurement-positive prior otherwise), $T(q, s)$ weights contextual narrative assertion strength $s$ by the Documentation Quality Index $q \in [0, 1]$, and $\log(\mathrm{LR})$ encodes bounded, chronic-attenuated screening evidence from initial laboratory values (with optional within-stay repeat persistence). Label confidence equals $P$ when $y = 1$ and $1 - P$ when $y = 0$, while unmeasured pairs (`R5`) remain indeterminate (`NaN`).
 
-### Included modules
+### Included Modules
 
 | Module | Capability |
 |---|---|
-| `glc_ehr.phenotypes` | Ten guideline-anchored phenotypes (8 core + 2 extensions), 2021 race-free CKD-EPI eGFR, canonical unit conversions, and repeat-measurement persistence scaling |
-| `glc_ehr.parser` | Header stripping, numeric lab and dictionary medication masking, deterministic Chinese/English contextual assertions, and a training-fitted Documentation Quality Index (`DQI`) |
-| `glc_ehr.scoring` | Training-only prior fitting, continuous `P` and label confidence scoring, `R1–R5` partitioning, and asymmetric `GLC-Safe` v2.1 rules |
-| `glc_ehr.targets` | `GLC-Soft` v2.1 soft-target & weight construction plus `SoftSym` class-balancing weights |
-| `glc_ehr.triage` | `GLC Triage v2.1` (`Tiered-ECDF`) chart-review prioritization |
-| `glc_ehr.hybrid` | Optional prior-centered log-odds residual fusion for out-of-fold neural scores |
-| `glc_ehr.synthetic` | 100% synthetic cohort generator (zero real patient data) for testing and quickstart demos |
-| `glc_ehr.cli` | Command-line interface (`glc-ehr`) for CSV/Parquet pipelines |
+| `glc_ehr.phenotypes` | Ten guideline-anchored phenotypes (8 core + 2 extensions), 2021 race-free CKD-EPI eGFR, canonical unit conversions, and repeat-measurement persistence |
+| `glc_ehr.parser` | Header stripping, numeric laboratory/drug masking, bilingual (Chinese/English) contextual assertion parsing, and Documentation Quality Index (`DQI`) |
+| `glc_ehr.scoring` | Training prior estimation, continuous `P` and label confidence scoring, `R1–R5` partitioning, and `GLC-Safe` reference tiers |
+| `glc_ehr.targets` | `GLC-Soft` confidence-weighted training targets and symmetric soft-target class balancing |
+| `glc_ehr.triage` | Two-tier empirical prioritization (`GLC triage`) for chart-review queues |
+| `glc_ehr.hybrid` | Optional prior-centered log-odds residual fusion for out-of-fold neural models |
+| `glc_ehr.synthetic` | Synthetic inpatient cohort generator for unit tests and quickstart demos |
+| `glc_ehr.cli` | Command-line interface (`glc-ehr`) for CSV and Parquet datasets |
 
 ## Installation
 
@@ -38,7 +52,7 @@ Requires Python $\ge 3.10$ with `numpy`, `pandas`, and `scipy` (`pyarrow` option
 pip install git+https://github.com/yanzeLi9501/glc-ehr.git
 ```
 
-Or install locally in editable mode with development/test dependencies:
+For local development and tests:
 
 ```bash
 git clone https://github.com/yanzeLi9501/glc-ehr.git
@@ -59,13 +73,13 @@ from glc_ehr import (
     score_cohort,
 )
 
-# 1. Generate a synthetic demo cohort (replace with your own stay-level DataFrame)
+# 1. Generate a synthetic demo cohort (or load your own stay-level DataFrame)
 cohort = generate_synthetic_cohort(n_patients=80, seed=20260101, language="en")
 
-# 2. Fit training-only templates, length ranks, and priors; score all stays
+# 2. Fit training priors and documentation quality; compute continuous scores P and label confidence
 scores, priors = score_cohort(cohort, stratum_col="site")
 
-# 3. Build GLC-Soft v2.1 soft targets and SoftSym class-balancing weights
+# 3. Build confidence-weighted soft targets and balanced training weights
 targets = build_glc_soft_targets(scores)
 train_dm = targets[(targets["split"] == "train") & (targets["phenotype"] == "diabetes")]
 loss_weights = compute_softsym_weights(
@@ -73,7 +87,7 @@ loss_weights = compute_softsym_weights(
     train_dm["weight"].to_numpy(),
 )
 
-# 4. Fit Tiered-ECDF reference on concordant training pairs and rank test pairs for review
+# 4. Prioritize test pairs for chart review
 ref = fit_triage_reference(scores[scores["split"] == "train"], stratum_col="site")
 ranked = rank_for_review(scores[scores["split"] == "test"], ref)
 print(ranked[["review_rank", "encounter_id", "phenotype", "state", "P", "confidence"]].head())
@@ -84,41 +98,32 @@ See [examples/quickstart.py](examples/quickstart.py) for a complete runnable scr
 ## Command-Line Interface
 
 ```bash
-# Run an end-to-end synthetic demo
+# End-to-end synthetic demonstration
 glc-ehr demo --n-patients 60 --language en --out ./demo_output
 
-# Score a custom stay-level CSV or Parquet table
+# Score a stay-level CSV or Parquet cohort
 glc-ehr score --input stays.csv --output scores.csv --priors-output priors.csv --stratum-col site
 
-# Rank test pairs for manual chart audit
+# Prioritize scored test pairs for chart review
 glc-ehr triage --input scores.csv --output triage_ranked.csv --stratum-col site
 
-# Construct targets and weights for every split. Select training rows before fitting a model.
+# Build confidence-weighted training targets and weights
 glc-ehr targets --input scores.csv --output glc_soft_targets.csv
 
-# Mask selected text features. The output still includes all other columns.
+# Mask numeric laboratory values and listed medications in selected prose columns
 glc-ehr mask --input stays.csv --output stays_masked.csv --columns cc,hpi,pmh,exam
 ```
 
-## Expected Input Schema
+## Input Schema
 
-For `score_cohort()` or `glc-ehr score`, provide one row per adult admission. Use unique column names and distinct input and output files. CSV input must be rectangular UTF-8 with a header. Quote multiline fields and use empty fields for missing values. Identifier strings retain leading zeros.
+Provide one row per adult admission for `score_cohort()` or `glc-ehr score`:
 
-- **Identifiers and partition** require a unique `encounter_id` and patient-disjoint `split` values (`train` / `val` / `test`). Supply optional `patient_id` to check patient separation automatically. Each stratum (e.g. `site`) needs at least one training stay. Use nonblank keys without surrounding spaces.
-- **Demographics**: `age_years` (adult $\ge 18$), `sex_female` (`1` female, `0` male).
-- **Narrative text** requires at least one of `cc`, `hpi`, `pmh`, or `exam`. If present, `course` and `discharge` also contribute to retrospective labels and quality. Omit them for admission-only analyses.
-- **Canonical stay-level measurements** (any subset; missing analytes yield state `R5` indeterminate): `hb_first` (g/L), `cr_first` ($\mu$mol/L), `a1c_first` (%), `fpg_first` (mmol/L), `glu_first` (mmol/L), `tc_first` / `ldl_first` / `tg_first` / `hdl_first` (mmol/L), `ua_first` ($\mu$mol/L), `alt_first` / `ast_first` (U/L), `tbil_first` ($\mu$mol/L), `alb_first` (g/L), `plt_first` ($10^9$/L), `k_first` (mmol/L), `sbp_first` / `dbp_first` (mmHg), plus optional `<analyte>_n` and `<analyte>_abn` counts for repeat-measurement persistence scaling. Use `convert_analyte_unit()` to convert US/SI units before scoring.
+- **Identifiers & split**: unique `encounter_id`, `split` (`train` / `val` / `test`), optional `patient_id` (verified patient-disjoint across splits), and optional `site` stratum.
+- **Demographics**: `age_years` ($\ge 18$), `sex_female` (`1` female, `0` male).
+- **Clinical prose**: one or more admission sections (`cc`, `hpi`, `pmh`, `exam`) and optional `course` and `discharge` sections.
+- **Canonical laboratory values** (any available subset; missing analytes stay indeterminate `R5`): `hb_first` (g/L), `cr_first` ($\mu$mol/L), `a1c_first` (%), `fpg_first` (mmol/L), `glu_first` (mmol/L), `tc_first` / `ldl_first` / `tg_first` / `hdl_first` (mmol/L), `ua_first` ($\mu$mol/L), `alt_first` / `ast_first` (U/L), `tbil_first` ($\mu$mol/L), `alb_first` (g/L), `plt_first` ($10^9$/L), `k_first` (mmol/L), `sbp_first` / `dbp_first` (mmHg), plus optional `<analyte>_n` and `<analyte>_abn` repeat counts. Use `convert_analyte_unit()` for unit conversion.
 
-### Input checks and output interpretation
-
-* Scoring uses the eight core phenotypes by default. Pass `phenotypes=ALL_PHENOTYPES` for all ten. The CLI accepts an explicit comma-separated list via `--phenotypes`. A boolean `train_mask` must agree with the training split when both are present. Fit any precomputed narrative features on the same training partition.
-* Nonnumeric, nonfinite, and out-of-range measurements are treated as missing per analyte. See `PLAUSIBILITY_BOUNDS` in [phenotypes.py](src/glc_ehr/phenotypes.py). A valid component can still determine a composite screen. Anemia requires a valid sex code. eGFR also requires adult age. Missing or inconsistent counts do not scale evidence.
-* The parser distinguishes affirmation, uncertainty, negation, and family history. Keep the `negated` flag when exporting scores. A hedge can take precedence in `s` while an explicit negation still protects R3 against positive proposals and softening. GLC-Safe never flags chronic R4 as negative.
-* R5 has missing laboratory evidence, `eta`, `P`, confidence, and review priority. Its action is `indeterminate`. The separate GLC-Soft training rule retains the narrative label with default weight 0.5. SoftSym normalizes each nonzero training task to mean weight one, leaving all-zero tasks at zero.
-* Fit the triage reference on training rows only, including at least one measured concordant pair. R3/R4 rank first by prior-free disagreement. R1/R2 follow by their right-inclusive empirical percentile (zero for an unseen stratum and phenotype combination). R5 comes last. Ties use lexical encounter ID, phenotype, then input order. Without an ID column, tied rows retain input order.
-* Hybrid fusion skips absent modalities and fills missing probabilities within a supplied modality with 0.5 by default. This can contribute nonzero evidence when the reference prior differs from 0.5.
-
-## Supported Built-in Phenotypes
+## Supported Phenotypes
 
 | Phenotype key | Screening criteria (canonical units) | Chronic | Default attenuation $c$ |
 |---|---|---:|---:|
@@ -133,20 +138,12 @@ For `score_cohort()` or `glc-ehr score`, provide one row per adult admission. Us
 | `hypokalemia` *(ext.)* | Potassium $< 3.5$ mmol/L | No | 0.05 |
 | `hypertension_bp` *(ext.)* | SBP $\ge 140$ or DBP $\ge 90$ mmHg | Yes | 0.55 |
 
-## Data Governance & Privacy Notice
+## Scope & License
 
-This repository contains **software code and synthetic test fixtures only**. No patient records, institutional datasets, model weights, or private credentials are included.
-
-**Masking does not de-identify records.** The rule-based mask removes selected numeric values, units, headings, and dictionary drug names. It can miss unfamiliar wording and preserves unrelated prose, identifiers, and unselected columns. The parser can misinterpret ambiguous mentions. Review local performance before research use.
-
-Keep inputs and generated outputs in approved private storage. Scores retain encounter keys and may retain site and split labels. Targets and triage preserve their input columns. Treat CSV text as untrusted data when importing it into spreadsheets. Never commit real inputs, outputs, or logs.
-
-## License
-
-Released under the [MIT License](LICENSE).
+This repository contains software code and synthetic test fixtures with no real patient data, released under the [MIT License](LICENSE) for research data curation and clinical machine learning.
 
 ## Citation
 
 If you use `glc-ehr` in academic work, please cite:
 
-> Li, Y., Tao, C., Yin, X., Chen, K., Zheng, Y., Zhang, H., Liang, M., & Yang, K. *Guideline-based scoring of phenotype labels in hospital notes* (2026). Software repository: https://github.com/yanzeLi9501/glc-ehr
+> Li, Y., Tao, C., Yin, X., Chen, K., Zheng, Y., Zhang, H., Liang, M., & Yang, K. *Guideline-anchored confidence scoring for asymmetric laboratory–narrative discordance in hospital records* (2026). Software repository: https://github.com/yanzeLi9501/glc-ehr

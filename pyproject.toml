@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "glc-ehr"
-version = "2.1.0"
+version = "1.0.0"
 description = "Guideline-anchored laboratory-narrative confidence scoring, soft-target supervision, and review prioritization for electronic health records."
 readme = "README.md"
 license = "MIT"

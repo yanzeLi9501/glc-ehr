@@ -1,8 +1,4 @@
-"""GLC-EHR v2.1: Guideline-anchored laboratory-narrative confidence scoring for EHRs.
-
-Intended strictly for research data curation, audit prioritization, and machine learning
-supervision; outputs must not be used to alter clinical records or guide patient care.
-"""
+"""GLC-EHR: Guideline-anchored laboratory-narrative confidence scoring for EHRs."""
 
 from __future__ import annotations
 
@@ -47,7 +43,7 @@ from glc_ehr.triage import (
     weighted_disagreement,
 )
 
-__version__ = "2.1.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "ADMISSION_SECTIONS",

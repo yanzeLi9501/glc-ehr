@@ -1,4 +1,4 @@
-"""GLC-Soft v2.1 confidence-weighted soft targets and SoftSym class balancing."""
+"""GLC-Soft confidence-weighted soft targets and symmetric soft-target class balancing."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def build_glc_soft_targets(
     score_col: str = "P",
     chronic_phenotypes: frozenset[str] = CHRONIC_PHENOTYPES,
 ) -> pd.DataFrame:
-    """Construct GLC-Soft v2.1 training targets ``target`` and example weights ``weight``.
+    """Construct GLC-Soft training targets ``target`` and example weights ``weight``.
 
     Rules per concordance state:
     - R1 / R2: hard narrative target ``y`` with weight 1.0

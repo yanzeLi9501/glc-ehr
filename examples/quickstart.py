@@ -1,4 +1,4 @@
-"""Quickstart example demonstrating GLC-EHR v2.1 on a 100% synthetic cohort."""
+"""Quickstart example demonstrating GLC-EHR on a synthetic cohort."""
 
 from __future__ import annotations
 

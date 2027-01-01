@@ -1,14 +1,14 @@
-"""Core GLC-EHR v2.1 continuous confidence scoring and optional GLC-Safe rules.
+"""Core GLC-EHR continuous confidence scoring and GLC-Safe reference rules.
 
 Implements:
-- Leakage-free training-only prior estimation (measurement-only and chronic union priors)
+- Training-only empirical prior estimation (measurement-only and chronic union priors)
 - Guideline screening evidence log-likelihood ratio with chronic attenuation ``c``
 - Documentation-quality-weighted narrative term ``T(q, s)``
-- Continuous uncalibrated positivity score ``P = expit(logit(pi) + T(q, s) + log(LR))``
-  and narrative label confidence ``P`` (if ``y = 1``) or ``1 - P`` (if ``y = 0``), leaving
-  unmeasured pairs (state R5) strictly indeterminate (NaN)
-- Optional asymmetric GLC-Safe v2.1 reference bands prohibiting negative flags for
-  chronic labels and positive proposals for explicitly negated R3 pairs
+- Continuous positivity score ``P = expit(logit(pi) + T(q, s) + log(LR))`` and narrative
+  label confidence ``P`` (if ``y = 1``) or ``1 - P`` (if ``y = 0``), leaving unmeasured
+  pairs (state R5) indeterminate (NaN)
+- Optional asymmetric GLC-Safe reference tiers protecting controlled chronic diagnoses
+  and preventing positive proposals on explicitly negated R3 pairs
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from glc_ehr.phenotypes import (
     compute_phenotype_margin,
 )
 
-SCORE_VERSION = "v2.1"
+SCORE_VERSION = "glc-ehr"
 
 
 def _scalar(value: float, name: str) -> float:
@@ -238,9 +238,9 @@ def apply_glc_safe(
     is_chronic: bool,
     negated: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Apply optional asymmetric GLC-Safe v2.1 rules.
+    """Apply optional asymmetric GLC-Safe reference rules.
 
-    Guarantees by construction:
+    Key properties:
     - R5 (unmeasured) -> ``'indeterminate'``
     - R1 never receives ``'flag_negative'``
     - R3 never receives ``'accept_negative'``
@@ -398,11 +398,10 @@ def score_cohort(
     chronic_phenotypes: frozenset[str] = CHRONIC_PHENOTYPES,
     precomputed_narrative: pd.DataFrame | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """End-to-end GLC-EHR v2.1 scoring across a stay-level cohort DataFrame.
+    """End-to-end GLC-EHR scoring across a stay-level cohort DataFrame.
 
-    Fits training-only templates, length percentiles, and priors (optionally stratified by
-    ``stratum_col``, such as hospital or site) strictly on training stays, then scores all
-    stays. Each stratum needs a training stay. A supplied ``patient_id`` must
+    Fits training templates, length percentiles, and priors (optionally stratified by
+    ``stratum_col``, such as hospital or site) on training stays, then scores all stays. Each stratum needs a training stay. A supplied ``patient_id`` must
     be disjoint across partitions. A positional boolean ``train_mask`` must
     agree with the training labels when ``split_col`` exists. For a custom
     mask without split labels, set ``split_col`` to an unused column name.
